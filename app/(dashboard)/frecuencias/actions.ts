@@ -245,6 +245,9 @@ export async function consultarReemplazoCalculo(
   if (error) return { error: error.message }
   if (!data) return { error: "La frecuencia ya no existe." }
   if (!data.activo) return { error: "No puedes marcar una frecuencia inactiva." }
+  if (!data.sede_id) {
+    return { error: "La frecuencia no tiene una sede asignada." }
+  }
   if (!tipoCalculaOcupacion(data.tipo_frecuencia)) {
     return {
       error: "Este tipo de frecuencia no se usa en el cálculo de ocupación.",
@@ -276,6 +279,9 @@ export async function alternarFrecuenciaCalculo(
 
   if (error) return { error: error.message }
   if (!frecuencia) return { error: "La frecuencia ya no existe." }
+  if (!frecuencia.sede_id) {
+    return { error: "La frecuencia no tiene una sede asignada." }
+  }
 
   if (!marcar) {
     const { error: updateError } = await admin

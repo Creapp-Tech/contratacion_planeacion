@@ -35,6 +35,30 @@ export const OPCIONES_VACIAS: OpcionesAseguradoresContratos = {
   contratos: [],
 }
 
+/** Contrato disponible para los filtros: solo los que tienen servicios almacenados. */
+export type ContratoFiltroOpcion = {
+  id: string
+  asegurador_id: string
+  numero_contrato: string
+  nombre: string
+  regionales: string[]
+}
+
+export type OpcionesFiltrosAseguradoresContratos = {
+  aseguradores: OpcionCatalogo[]
+  contratos: ContratoFiltroOpcion[]
+}
+
+export const OPCIONES_FILTROS_VACIAS: OpcionesFiltrosAseguradoresContratos = {
+  aseguradores: [],
+  contratos: [],
+}
+
+export type OpcionesFiltrosConRegionales = {
+  opciones: OpcionesFiltrosAseguradoresContratos
+  regionales: string[]
+}
+
 export type ServicioCupsListaFila = ServicioCupsRow & {
   asegurador: string
   contrato: string

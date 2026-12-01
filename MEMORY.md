@@ -1,7 +1,7 @@
 # AI Development Memory
 
 ## Last Updated
-2026-11-24
+2026-12-01
 
 ## Recent Patterns Learned
 - Modules should have: table listing + create button + CRUD operations
@@ -58,6 +58,9 @@
 - La migración `0051_cme_asegurador_opcional.sql` se aplicó en Supabase vía MCP el 2026-11-25: `cme_contratado` pasó a nullable sin modificar valores existentes. El promedio del KPI se calcula solo sobre registros con CME.
 - La carga masiva de `/aseguradores-contratos/nuevo` usa el patrón XLSX/CSV del repo: plantilla en `app/(dashboard)/aseguradores-contratos/plantilla/route.ts`, parseo en `lib/aseguradores-contratos/importar*.ts` y la action `importarServiciosCups`. El homólogo se resuelve solo por código del catálogo (sin columna de versión; se prefiere el registro activo); los duplicados por `(contrato_id, lower(trim(cups_asegurador)))` se omiten y se reportan por fila.
 - Rol `juridica` agregado el 2026-11-25: enum `usuario_rol`, RLS de solo SELECT en contratos/tablas hijas/documentos y RLS activado en `contrato_documentos` (antes tenía `ALL` para anon/authenticated). No se agregó a `ROLES_CONTRATACION` para no habilitar IPC, Dashboard ni Prestadores/Aseguradores. Nuevos guards: `requireAccesoContratos()` (lectura) y `requireEditorContratacion()` (escritura). El endpoint `/api/contratos/cargue-masivo` ahora exige sesión y permiso de escritura.
+- La migración `0057_servicios_cups_aseguradores_listado.sql` se aplicó en Supabase vía MCP el 2026-12-01: crea la vista de solo lectura `public.servicios_cups_aseguradores_listado` (`security_invoker = true`) que aplana asegurador, contrato, CUPS de resolución y `regionales text[]` (principal + `contrato_regionales`, `lower/trim`). No altera la tabla base ni sus RLS.
+- `/aseguradores-contratos` fallaba con "No se pudieron cargar los servicios CUPS" porque `lib/aseguradores-contratos/queries.ts` traía todos los ids y los reenviaba en `.in("id", ids)`: con 1.848 registros la URL superaba el límite del gateway (HTTP 400 `Bad Request`) y, además, PostgREST truncaba `select id` a 1.000 filas. El listado, la búsqueda y el resumen ahora filtran, ordenan y paginan directamente sobre la vista; la búsqueda cubre `cups_asegurador`, `cups_codigo`, `cups_nombre`, `numero_contrato`, `contrato_nombre` y `asegurador`. Los errores de Supabase se registran con `code/message/details/hint` y se lanzan como `Error` real para no ocultar la causa.
+- Los filtros de `/aseguradores-contratos` usan `listOpcionesFiltrosAseguradoresContratos()`: solo ofrecen aseguradores, contratos y regionales con servicios almacenados, y el selector de contratos se reduce por asegurador (cascada en cliente, sin recargar). El catálogo completo sigue disponible para los formularios de nuevo/editar mediante `listOpcionesAseguradoresContratos()`. `contenido.tsx` normaliza filtros obsoletos antes de consultar.
 
 ## Pending Tasks
 - [ ] Probar manualmente el CRUD de contratos con los tres roles

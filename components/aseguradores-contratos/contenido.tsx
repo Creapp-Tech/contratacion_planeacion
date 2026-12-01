@@ -5,13 +5,14 @@ import {
 } from "@/lib/aseguradores-contratos/constantes"
 import { puedeEditarServicioAsegurador } from "@/lib/aseguradores-contratos/permisos"
 import {
-  listOpcionesAseguradoresContratos,
+  listOpcionesFiltrosAseguradoresContratos,
   listServiciosCups,
   resumenServiciosCups,
 } from "@/lib/aseguradores-contratos/queries"
 import {
-  OPCIONES_VACIAS,
+  OPCIONES_FILTROS_VACIAS,
   type AseguradoresContratosFiltros,
+  type OpcionesFiltrosAseguradoresContratos,
   type ResumenAseguradoresContratos,
 } from "@/lib/aseguradores-contratos/types"
 
@@ -41,6 +42,52 @@ function pickNumero(value: string | string[] | undefined) {
   return Number.isInteger(numero) && numero > 0 ? numero : undefined
 }
 
+/** La vista normaliza las regionales a minúsculas; se comparan así. */
+function normalizarRegional(valor: string | null | undefined) {
+  const limpio = valor?.trim().toLowerCase()
+  return limpio ? limpio : undefined
+}
+
+/**
+ * Las consultas pueden lanzar un Error real o un objeto de error de Supabase.
+ * Se extrae el mensaje en ambos casos para no ocultar la causa.
+ */
+function mensajeDeError(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (typeof error === "string" && error.trim()) return error
+  if (error && typeof error === "object" && "message" in error) {
+    const mensaje = (error as { message?: unknown }).message
+    if (typeof mensaje === "string" && mensaje.trim()) return mensaje
+  }
+  return "No se pudieron cargar los servicios CUPS."
+}
+
+/**
+ * Descarta filtros que ya no existen en los datos almacenados y mantiene
+ * coherente la pareja asegurador/contrato. Si el asegurador es válido, manda
+ * sobre un contrato de otro asegurador; si solo hay contrato, se deriva su
+ * asegurador.
+ */
+function normalizarFiltros(
+  filtros: AseguradoresContratosFiltros,
+  opciones: OpcionesFiltrosAseguradoresContratos
+): AseguradoresContratosFiltros {
+  const asegurador = opciones.aseguradores.find(
+    (item) => item.id === filtros.aseguradorId
+  )
+  const contrato = opciones.contratos.find(
+    (item) => item.id === filtros.contratoId
+  )
+  const aseguradorId = asegurador?.id ?? contrato?.asegurador_id
+
+  const contratoId =
+    aseguradorId && contrato && contrato.asegurador_id !== aseguradorId
+      ? undefined
+      : contrato?.id
+
+  return { ...filtros, aseguradorId, contratoId }
+}
+
 export async function AseguradoresContratosContenido({
   searchParams,
 }: {
@@ -53,10 +100,10 @@ export async function AseguradoresContratosContenido({
 
   // La regional efectiva no depende de lo que venga en la URL.
   const regional = alcance.verTodo
-    ? pick(params.regional)
-    : alcance.regional ?? undefined
+    ? normalizarRegional(pick(params.regional))
+    : normalizarRegional(alcance.regional)
 
-  const filtros: AseguradoresContratosFiltros = {
+  const filtrosSolicitados: AseguradoresContratosFiltros = {
     q: pick(params.q),
     aseguradorId: pick(params.asegurador),
     contratoId: pick(params.contrato),
@@ -64,6 +111,7 @@ export async function AseguradoresContratosContenido({
     page: pickNumero(params.page),
     pageSize: pickNumero(params.pageSize),
   }
+  let filtros = filtrosSolicitados
 
   let lista: Awaited<ReturnType<typeof listServiciosCups>> = {
     rows: [],
@@ -71,31 +119,26 @@ export async function AseguradoresContratosContenido({
     page: 1,
     pageSize: TAMANO_PAGINA,
   }
-  let opciones = OPCIONES_VACIAS
+  let opciones: OpcionesFiltrosAseguradoresContratos = OPCIONES_FILTROS_VACIAS
+  let regionales: string[] = []
   let resumen = RESUMEN_VACIO
   let errorMessage: string | null = null
 
   try {
-    const [listaRes, opcionesRes, resumenRes] = await Promise.all([
+    const opcionesRes = await listOpcionesFiltrosAseguradoresContratos(regional)
+    opciones = opcionesRes.opciones
+    regionales = alcance.verTodo ? opcionesRes.regionales : []
+    filtros = normalizarFiltros(filtrosSolicitados, opciones)
+
+    const [listaRes, resumenRes] = await Promise.all([
       listServiciosCups(filtros, regional),
-      listOpcionesAseguradoresContratos(),
       resumenServiciosCups(regional),
     ])
     lista = listaRes
-    opciones = opcionesRes
     resumen = resumenRes
   } catch (error) {
-    errorMessage =
-      error instanceof Error
-        ? error.message
-        : "No se pudieron cargar los servicios CUPS."
+    errorMessage = mensajeDeError(error)
   }
-
-  const regionales = [
-    ...new Set(
-      opciones.contratos.flatMap((contrato) => contrato.regionales)
-    ),
-  ].sort((a, b) => a.localeCompare(b, "es"))
 
   const editables = lista.rows
     .filter((fila) =>
@@ -109,9 +152,19 @@ export async function AseguradoresContratosContenido({
     )
     .map((fila) => fila.id)
 
+  // Fuerza el remontaje del formulario cuando el servidor devuelve otros
+  // filtros (por ejemplo, al limpiar o al cambiar de regional).
+  const claveFiltros = [
+    filtros.q,
+    filtros.aseguradorId,
+    filtros.contratoId,
+    filtros.regional,
+  ].join("|")
+
   return (
     <div className="flex flex-col gap-4">
       <FiltrosServicios
+        key={claveFiltros}
         filtros={filtros}
         opciones={opciones}
         regionales={regionales}

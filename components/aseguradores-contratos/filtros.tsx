@@ -1,4 +1,7 @@
+"use client"
+
 import Link from "next/link"
+import { useState } from "react"
 import { cn } from "cn"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -6,9 +9,34 @@ import { Input } from "@/components/ui/input"
 import { RUTA } from "@/lib/aseguradores-contratos/constantes"
 import type {
   AseguradoresContratosFiltros,
-  OpcionesAseguradoresContratos,
+  OpcionesFiltrosAseguradoresContratos,
 } from "@/lib/aseguradores-contratos/types"
 import { CLASE_SELECT } from "@/lib/prestadores-contratos/ui"
+
+function etiquetaRegional(valor: string) {
+  return valor.replace(/(^|\s)(\S)/g, (_, separador: string, letra: string) =>
+    `${separador}${letra.toLocaleUpperCase("es")}`
+  )
+}
+
+function valoresIniciales(
+  filtros: AseguradoresContratosFiltros,
+  opciones: OpcionesFiltrosAseguradoresContratos
+) {
+  const contrato = opciones.contratos.find(
+    (item) => item.id === filtros.contratoId
+  )
+  const asegurador = opciones.aseguradores.find(
+    (item) => item.id === filtros.aseguradorId
+  )
+  const aseguradorId = asegurador?.id ?? contrato?.asegurador_id ?? ""
+  const contratoId =
+    contrato && (!aseguradorId || contrato.asegurador_id === aseguradorId)
+      ? contrato.id
+      : ""
+
+  return { aseguradorId, contratoId }
+}
 
 export function FiltrosServicios({
   filtros,
@@ -17,10 +45,50 @@ export function FiltrosServicios({
   verRegional,
 }: {
   filtros: AseguradoresContratosFiltros
-  opciones: OpcionesAseguradoresContratos
+  opciones: OpcionesFiltrosAseguradoresContratos
   regionales: string[]
   verRegional: boolean
 }) {
+  const inicial = valoresIniciales(filtros, opciones)
+  const [aseguradorId, setAseguradorId] = useState(inicial.aseguradorId)
+  const [contratoId, setContratoId] = useState(inicial.contratoId)
+
+  const contratos = opciones.contratos.filter(
+    (contrato) => !aseguradorId || contrato.asegurador_id === aseguradorId
+  )
+
+  function onAseguradorChange(event: React.ChangeEvent<HTMLSelectElement>) {
+    const id = event.target.value
+    setAseguradorId(id)
+
+    if (!id) {
+      setContratoId("")
+      return
+    }
+
+    setContratoId((actual) => {
+      if (!actual) return ""
+      const contrato = opciones.contratos.find((item) => item.id === actual)
+      return contrato?.asegurador_id === id ? actual : ""
+    })
+  }
+
+  function onContratoChange(event: React.ChangeEvent<HTMLSelectElement>) {
+    const id = event.target.value
+    setContratoId(id)
+    if (!id) return
+
+    const contrato = opciones.contratos.find((item) => item.id === id)
+    if (contrato) setAseguradorId(contrato.asegurador_id)
+  }
+
+  function onRegionalChange() {
+    // Las opciones de asegurador y contrato cambian con la regional; se
+    // limpian para no enviar una pareja que ya no existe.
+    setAseguradorId("")
+    setContratoId("")
+  }
+
   return (
     <form
       action={RUTA}
@@ -46,7 +114,8 @@ export function FiltrosServicios({
         <select
           id="f-asegurador"
           name="asegurador"
-          defaultValue={filtros.aseguradorId ?? ""}
+          value={aseguradorId}
+          onChange={onAseguradorChange}
           className={CLASE_SELECT}
         >
           <option value="">Todos</option>
@@ -65,11 +134,13 @@ export function FiltrosServicios({
         <select
           id="f-contrato"
           name="contrato"
-          defaultValue={filtros.contratoId ?? ""}
+          value={contratoId}
+          onChange={onContratoChange}
+          disabled={Boolean(aseguradorId) && contratos.length === 0}
           className={CLASE_SELECT}
         >
           <option value="">Todos</option>
-          {opciones.contratos.map((contrato) => (
+          {contratos.map((contrato) => (
             <option key={contrato.id} value={contrato.id}>
               {contrato.numero_contrato} · {contrato.nombre}
             </option>
@@ -86,12 +157,13 @@ export function FiltrosServicios({
             id="f-regional"
             name="regional"
             defaultValue={filtros.regional ?? ""}
+            onChange={onRegionalChange}
             className={CLASE_SELECT}
           >
             <option value="">Todas</option>
             {regionales.map((regional) => (
               <option key={regional} value={regional}>
-                {regional}
+                {etiquetaRegional(regional)}
               </option>
             ))}
           </select>

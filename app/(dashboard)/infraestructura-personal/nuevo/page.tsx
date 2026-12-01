@@ -24,7 +24,12 @@ function FormSkeleton() {
   return <Skeleton className="h-14 w-full" />;
 }
 
-export default function NuevaPlaneacionPage() {
+export default async function NuevaPlaneacionPage() {
+  // Guardia de escritura del módulo Planeación. Se ejecuta dentro del
+  // componente Server para que `cookies()` (vía createClient) corra dentro
+  // del scope de la petición de Next.js.
+  await requireEditorPlaneacion();
+
   return (
     <div className="flex w-full flex-col gap-6">
       <Link
@@ -52,6 +57,3 @@ export default function NuevaPlaneacionPage() {
     </div>
   );
 }
-
-// Guardia de escritura del módulo Planeación.
-requireEditorPlaneacion();
