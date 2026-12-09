@@ -12,6 +12,7 @@ import {
   AsignacionSedeDialog,
 } from "@/components/prestadores-contratos/asignacion-sede-dialog"
 import { ContratoDialog } from "@/components/prestadores-contratos/contrato-dialog"
+import { EliminarContratoDialog } from "@/components/prestadores-contratos/eliminar-contrato-dialog"
 import { NovedadDialog } from "@/components/prestadores-contratos/novedad-dialog"
 import { ServicioDialog } from "@/components/prestadores-contratos/servicio-dialog"
 import { ValidacionNovedad } from "@/components/prestadores-contratos/validacion-novedad"
@@ -205,11 +206,21 @@ export function PanelContratos({
                   <TableCell className="text-right">
                     {puedeEditar ? (
                       <SoloEscritura>
-                        <ContratoDialog
-                          especialistaId={detalle.especialista.id}
-                          opciones={opciones}
-                          contrato={contrato}
-                        />
+                        <div className="flex items-center justify-end gap-1">
+                          <ContratoDialog
+                            especialistaId={detalle.especialista.id}
+                            opciones={opciones}
+                            contrato={contrato}
+                          />
+                          <EliminarContratoDialog
+                            contratoId={contrato.id}
+                            numeroContrato={contrato.numero_contrato}
+                            asegurador={
+                              contrato.aseguradores_eps?.nombre_eps ?? null
+                            }
+                            especialistaId={detalle.especialista.id}
+                          />
+                        </div>
                       </SoloEscritura>
                     ) : null}
                   </TableCell>

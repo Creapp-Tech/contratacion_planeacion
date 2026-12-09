@@ -104,11 +104,11 @@ export function ContratoDialog({
           <Button
             variant={contrato ? "ghost" : "default"}
             size={contrato ? "sm" : "default"}
+            aria-label={contrato ? "Editar contrato" : "Nuevo contrato"}
           />
         }
       >
         {contrato ? <PencilIcon /> : <PlusIcon />}
-        {contrato ? "Editar" : "Nuevo contrato"}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>

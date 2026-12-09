@@ -386,6 +386,34 @@ export async function actualizarContrato(
   return { success: true }
 }
 
+export async function eliminarContrato(
+  id: string
+): Promise<PrestadoresContratosActionResult> {
+  const contrato = await obtenerContrato(id)
+  if (!contrato) return { error: "No se encontró el contrato." }
+
+  const acceso = await especialistaAccesible(contrato.especialista_id, true)
+  if ("error" in acceso) return { error: acceso.error }
+
+  const admin = createAdminClient()
+
+  // 1) Novedades vinculadas al contrato.
+  await admin.from("novedades_prestadores_contratos").delete().eq("contrato_especialista_id", id)
+
+  // 2) Asignaciones de sede vinculadas al contrato.
+  await admin.from("sedes_servicios_especialistas").delete().eq("contrato_especialista_id", id)
+
+  // 3) Servicios CUPS contratados del contrato.
+  await admin.from("servicios_contratados_especialistas").delete().eq("contrato_especialista_id", id)
+
+  // 4) El contrato.
+  const { error } = await admin.from("contratos_especialistas").delete().eq("id", id)
+
+  if (error) return { error: mensajeError(error) }
+  revalidar(contrato.especialista_id)
+  return { success: true }
+}
+
 // ============ servicios CUPS contratados ============
 
 export async function crearServicioContratado(
