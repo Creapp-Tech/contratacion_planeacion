@@ -1,10 +1,17 @@
 import Link from "next/link"
-import { ChevronLeft, ChevronRight, ExternalLink, Pencil } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Pencil,
+  Trash2,
+} from "lucide-react"
 import { cn } from "cn"
 
 import { SoloEscritura } from "@/components/auth/permisos-provider"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
+import { EliminarEspecialistaDialog } from "@/components/prestadores-contratos/eliminar-especialista-dialog"
 import {
   Table,
   TableBody,
@@ -206,6 +213,11 @@ export function PrestadoresContratosTabla({
                             >
                               <Pencil />
                             </Link>
+                            <EliminarEspecialistaDialog
+                              especialistaId={fila.id}
+                              nombreCompleto={fila.nombre_completo}
+                              identificacion={`${etiquetaPrestadoresContratos(fila.tipo_identificacion)} ${fila.numero_identificacion}`}
+                            />
                           </SoloEscritura>
                         ) : null}
                       </div>

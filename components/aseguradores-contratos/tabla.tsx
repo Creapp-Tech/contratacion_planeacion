@@ -1,12 +1,19 @@
 "use client"
 
 import Link from "next/link"
-import { ChevronLeft, ChevronRight, Pencil } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Trash2,
+} from "lucide-react"
 import { cn } from "cn"
 
 import { CeldaCme } from "./celda-editable"
 import { SoloEscritura } from "@/components/auth/permisos-provider"
 import { buttonVariants } from "@/components/ui/button"
+import { eliminarServicioCups } from "@/app/(dashboard)/aseguradores-contratos/actions"
+import { EliminarServicioCupsDialog } from "./eliminar-servicio-cups-dialog"
 import {
   Table,
   TableBody,
@@ -130,15 +137,23 @@ export function TablaServiciosCups({
                     <TableCell className="text-right">
                       {puedeEditar ? (
                         <SoloEscritura>
-                          <Link
-                            href={`${RUTA}/${fila.id}/editar`}
-                            className={cn(
-                              buttonVariants({ variant: "ghost", size: "sm" })
-                            )}
-                            aria-label={`Editar ${fila.cups_asegurador}`}
-                          >
-                            <Pencil />
-                          </Link>
+                          <div className="flex items-center justify-end gap-1">
+                            <Link
+                              href={`${RUTA}/${fila.id}/editar`}
+                              className={cn(
+                                buttonVariants({ variant: "ghost", size: "sm" })
+                              )}
+                              aria-label={`Editar ${fila.cups_asegurador}`}
+                            >
+                              <Pencil />
+                            </Link>
+                            <EliminarServicioCupsDialog
+                              servicioId={fila.id}
+                              asegurador={fila.asegurador}
+                              contrato={fila.contrato}
+                              cupsAsegurador={fila.cups_asegurador}
+                            />
+                          </div>
                         </SoloEscritura>
                       ) : (
                         "—"

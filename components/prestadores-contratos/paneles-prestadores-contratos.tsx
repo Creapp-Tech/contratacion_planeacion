@@ -13,10 +13,13 @@ import {
 } from "@/components/prestadores-contratos/asignacion-sede-dialog"
 import { ContratoDialog } from "@/components/prestadores-contratos/contrato-dialog"
 import { EliminarContratoDialog } from "@/components/prestadores-contratos/eliminar-contrato-dialog"
+import { EliminarEspecialistaDialog } from "@/components/prestadores-contratos/eliminar-especialista-dialog"
+import { EliminarServicioDialog } from "@/components/prestadores-contratos/eliminar-servicio-dialog"
 import { NovedadDialog } from "@/components/prestadores-contratos/novedad-dialog"
 import { ServicioDialog } from "@/components/prestadores-contratos/servicio-dialog"
 import { ValidacionNovedad } from "@/components/prestadores-contratos/validacion-novedad"
 import { RetirarAsignacion } from "@/components/prestadores-contratos/retirar-asignacion"
+import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import {
   CAMPOS_HISTORIAL_PRESTADORES_CONTRATOS,
   TABLAS_HISTORIAL_PRESTADORES_CONTRATOS,
@@ -295,16 +298,27 @@ export function PanelServicios({ detalle, opciones, puedeEditar }: PanelProps) {
                   <TableCell className="text-right">
                     {puedeEditar ? (
                       <SoloEscritura>
-                        <ServicioDialog
-                          contratos={detalle.contratos}
-                          opciones={opciones}
-                          servicio={servicio}
-                          cupsLabel={
-                            servicio.cups?.nombre
-                              ? `${servicio.cups.codigo} — ${servicio.cups.nombre}`
-                              : servicio.cups?.codigo ?? null
-                          }
-                        />
+                        <div className="flex items-center justify-end gap-1">
+                          <ServicioDialog
+                            contratos={detalle.contratos}
+                            opciones={opciones}
+                            servicio={servicio}
+                            cupsLabel={
+                              servicio.cups?.nombre
+                                ? `${servicio.cups.codigo} — ${servicio.cups.nombre}`
+                                : servicio.cups?.codigo ?? null
+                            }
+                          />
+                          <EliminarServicioDialog
+                            servicioId={servicio.id}
+                            cupsCodigo={servicio.cups?.codigo ?? null}
+                            cupsNombre={servicio.cups?.nombre ?? null}
+                            contratoNumero={
+                              servicio.contratos_especialistas
+                                ?.numero_contrato ?? null
+                            }
+                          />
+                        </div>
                       </SoloEscritura>
                     ) : null}
                   </TableCell>

@@ -120,11 +120,11 @@ export function ServicioDialog({
             variant={servicio ? "ghost" : "default"}
             size={servicio ? "sm" : "default"}
             disabled={contratos.length === 0}
+            aria-label={servicio ? "Editar servicio" : "Nuevo servicio"}
           />
         }
       >
         {servicio ? <PencilIcon /> : <PlusIcon />}
-        {servicio ? "Editar" : "Nuevo servicio"}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
