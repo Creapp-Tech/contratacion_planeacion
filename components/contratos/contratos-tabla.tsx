@@ -154,6 +154,18 @@ export function ContratosTabla({
       render: (_value, row) => formatearFecha(row.fecha_fin),
     },
     {
+      header: "Prorroga",
+      accessor: "prorroga_automatica",
+      render: (_value, row) => (
+        <Badge
+          variant={row.prorroga_automatica ? "default" : "outline"}
+          className={row.prorroga_automatica ? "bg-green-100 text-green-800" : undefined}
+        >
+          {row.prorroga_automatica ? "Sí" : "No"}
+        </Badge>
+      ),
+    },
+    {
       header: "Valor del contrato",
       accessor: "valor_total",
       render: (_value, row) => formatearMoneda(row.valor_total),

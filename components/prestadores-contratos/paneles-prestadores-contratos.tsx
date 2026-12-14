@@ -1,5 +1,7 @@
+import Link from "next/link"
 import { SoloEscritura } from "@/components/auth/permisos-provider"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -240,14 +242,22 @@ export function PanelContratos({
 export function PanelServicios({ detalle, opciones, puedeEditar }: PanelProps) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
         {puedeEditar ? (
-          <SoloEscritura>
-            <ServicioDialog
-              contratos={detalle.contratos}
-              opciones={opciones}
-            />
-          </SoloEscritura>
+          <>
+            <SoloEscritura>
+              <ServicioDialog
+                contratos={detalle.contratos}
+                opciones={opciones}
+              />
+            </SoloEscritura>
+            <Link
+              href={`/prestadores-contratos/${detalle.especialista.id}/servicios/cargue-masivo`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Cargue masivo
+            </Link>
+          </>
         ) : null}
       </div>
       {detalle.servicios.length === 0 ? (
