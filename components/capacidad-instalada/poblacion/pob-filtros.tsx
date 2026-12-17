@@ -28,6 +28,8 @@ const ALL = "__all__"
 const PARAM = {
   regional: "p_regional",
   sede: "p_sede",
+  departamento: "p_departamento",
+  municipio: "p_municipio",
   eps: "p_eps",
   capacidad: "p_cap",
   poblacion: "p_pob",
@@ -84,10 +86,27 @@ export function PobFiltros({
     ...opciones.municipios.map((value) => ({ value, label: value })),
   ]
 
-  const [departamento, setDepartamento] = useState<string | undefined>(
+  const [departamento, setDepartamentoLocal] = useState<string | undefined>(
     filtros.departamento
   )
-  const [municipio, setMunicipio] = useState<string | undefined>(filtros.municipio)
+  const [municipio, setMunicipioLocal] = useState<string | undefined>(
+    filtros.municipio
+  )
+
+  function setDepartamento(valor: string | undefined) {
+    setDepartamentoLocal(valor)
+    actualizar({
+      [PARAM.departamento]: valor,
+      [PARAM.municipio]: undefined,
+    })
+  }
+
+  function setMunicipio(valor: string | undefined) {
+    setMunicipioLocal(valor)
+    actualizar({
+      [PARAM.municipio]: valor,
+    })
+  }
 
   const [municipioOptions, setMunicipioOptions] = useState<{
     value: string

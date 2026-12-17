@@ -70,6 +70,8 @@ export async function CapacidadContenido({
     const filtros: FiltrosPoblacion = {
       regional: pick(params.p_regional),
       sedes: parseSedes(pick(params.p_sede)),
+      departamento: pick(params.p_departamento),
+      municipio: pick(params.p_municipio),
       eps: pick(params.p_eps),
       capacidad: pick(params.p_cap) === "inicial" ? "inicial" : "actual",
       poblacion:

@@ -14,12 +14,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import type { OpcionesFiltros, SedeFiltros } from "@/lib/sedes/queries"
+import { UbicacionDependiente } from "@/components/shared/ubicacion-dependiente"
 
 const ALL = "__all__"
 
 type FiltroFiltrosUI = Pick<
   SedeFiltros,
-  "q" | "departamento" | "municipio" | "asegurador" | "marca"
+  "q" | "pais" | "departamento" | "municipio" | "asegurador" | "marca"
 >
 
 function opcionesTexto(placeholder: string, valores: string[]) {
@@ -118,6 +119,7 @@ export function SedeFiltros({
 
   const hasFiltros = Boolean(
     filtros.q ||
+      filtros.pais ||
       filtros.departamento ||
       filtros.municipio ||
       filtros.asegurador ||
@@ -127,7 +129,8 @@ export function SedeFiltros({
 
   const filtrosVacios =
     opcionesError ||
-    (!opciones.regionales.length &&
+    (!opciones.paises.length &&
+      !opciones.regionales.length &&
       !opciones.departamentos.length &&
       !opciones.municipios.length &&
       !opciones.aseguradores.length &&
@@ -165,26 +168,24 @@ export function SedeFiltros({
           />
         ) : null}
 
-        <FiltroSelect
-          id="filtro-departamento"
-          value={filtros.departamento}
-          placeholder="Departamento"
-          vacio="Sin departamentos"
-          valores={opciones.departamentos}
+        <UbicacionDependiente
+          idPrefix="filtro-ubicacion"
+          valor={{
+            paisId: filtros.pais,
+            departamentoId: filtros.departamento,
+            municipioId: filtros.municipio,
+            pais: undefined,
+            departamento: undefined,
+            municipio: undefined,
+          }}
           disabled={filtrosVacios}
-          onChange={(value) =>
-            updateParams({ departamento: value, municipio: undefined })
+          onChange={(valor) =>
+            updateParams({
+              pais: valor.paisId,
+              departamento: valor.departamentoId,
+              municipio: valor.municipioId,
+            })
           }
-        />
-
-        <FiltroSelect
-          id="filtro-municipio"
-          value={filtros.municipio}
-          placeholder="Municipio"
-          vacio="Sin municipios"
-          valores={opciones.municipios}
-          disabled={filtrosVacios}
-          onChange={(value) => updateParams({ municipio: value })}
         />
 
         <FiltroSelect
@@ -243,4 +244,3 @@ export function SedeFiltros({
     </div>
   )
 }
-

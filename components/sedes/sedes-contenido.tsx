@@ -40,6 +40,7 @@ export async function SedesContenido({
   const filtros: SedeFiltros = {
     q: pick(params.q),
     regional: pickRegional(params, alcance),
+    pais: pick(params.pais),
     departamento: pick(params.departamento),
     municipio: pick(params.municipio),
     asegurador: pick(params.asegurador),
@@ -74,6 +75,7 @@ export async function SedesContenido({
         opciones={opciones}
         filtros={{
           q: filtros.q,
+          pais: filtros.pais,
           departamento: filtros.departamento,
           municipio: filtros.municipio,
           asegurador: filtros.asegurador,

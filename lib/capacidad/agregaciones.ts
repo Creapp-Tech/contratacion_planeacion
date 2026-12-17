@@ -436,13 +436,13 @@ export function resumenInfraestructura(
       const clave = area.area_id
       const existente = areas.get(clave)
       if (existente) {
-        existente.capacidadActual += area.cantidad_habilitada
+        existente.capacidadActual += area.cantidad_en_uso
       } else {
         areas.set(clave, {
           areaId: area.area_id,
           area: nombre,
           categoria: area.areas_catalogo?.categoria ?? "",
-          capacidadActual: area.cantidad_habilitada,
+          capacidadActual: area.cantidad_en_uso,
           capacidadPlaneacion: 0,
           capacidadEjecucion: 0,
         })

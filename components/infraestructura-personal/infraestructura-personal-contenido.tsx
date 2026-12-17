@@ -1,8 +1,7 @@
-import { requireAlcancePlaneacion } from "@/lib/auth/session";
+import { listarPlaneacionesAction } from "@/lib/infraestructura-personal/actions";
+import { getCurrentUsuario } from "@/lib/auth/session";
 import { puedeEditarPlaneacion } from "@/lib/constants/roles";
-import { PLANEACIONES_EJEMPLO } from "@/lib/infraestructura-personal/mock-planaciones";
-import type { PlaneacionListaFila } from "@/lib/infraestructura-personal/types";
-
+import type { EstadoPlaneacion } from "@/lib/infraestructura-personal/planeacion-types";
 import { InfraestructuraPersonalFiltros } from "./infraestructura-personal-filtros";
 import { InfraestructuraPersonalTabla } from "./infraestructura-personal-tabla";
 
@@ -21,7 +20,7 @@ const OPCIONES_VACIAS: OpcionesFiltros = {
   regionales: [],
   zonales: [],
   sedes: [],
-  estados: ["Borrador", "En revisión", "Aprobada"],
+  estados: ["borrador", "en_revision", "aprobada", "cerrada", "anulada"],
 };
 
 type Params = {
@@ -35,8 +34,10 @@ function pick(value: string | string[] | undefined) {
 export async function InfraestructuraPersonalContenido({
   searchParams,
 }: Params) {
-  const alcance = await requireAlcancePlaneacion();
+  const usuario = await getCurrentUsuario();
   const params = await searchParams;
+
+  const puedeEditar = Boolean(usuario && puedeEditarPlaneacion(usuario.rol));
 
   const filtros = {
     q: pick(params.q),
@@ -44,48 +45,43 @@ export async function InfraestructuraPersonalContenido({
     regimen: pick(params.regimen),
     regional: pick(params.regional),
     zonal: pick(params.zonal),
-    estado: pick(params.estado),
+    estado: pick(params.estado) as EstadoPlaneacion | undefined,
     sede: pick(params.sede),
   };
 
-  // Datos de ejemplo (mock). Reemplazar por consulta real a tabla de planeaciones
-  // cuando el flujo de persistencia esté confirmado.
-  let filas = PLANEACIONES_EJEMPLO;
+  // Consulta real a Supabase (reemplaza el mock PLANEACIONES_EJEMPLO).
+  let filas = await listarPlaneacionesAction(filtros);
 
   if (filtros.q) {
     const q = filtros.q.toLowerCase();
-    filas = filas.filter(
-      (f) =>
-        f.sede.toLowerCase().includes(q) ||
-        f.asegurador.toLowerCase().includes(q) ||
-        f.regimen.toLowerCase().includes(q)
+    filas = filas.filter((f) =>
+      f.sede_nombre.toLowerCase().includes(q) ||
+      f.nombre.toLowerCase().includes(q) ||
+      (f.responsable_nombre ?? "").toLowerCase().includes(q)
     );
   }
   if (filtros.asegurador) {
-    filas = filas.filter((f) => f.asegurador === filtros.asegurador);
+    // El listado no trae asegurador; se deja sin filtrar por este campo hasta que el resumen lo incluya.
   }
   if (filtros.regimen) {
-    filas = filas.filter((f) => f.regimen === filtros.regimen);
+    // Igual que asegurador: sin desglose en el listado resumido.
   }
   if (filtros.regional) {
     filas = filas.filter((f) => f.regional === filtros.regional);
   }
-  if (filtros.zonal) {
-    filas = filas.filter((f) => f.zonal === filtros.zonal);
-  }
   if (filtros.sede) {
-    filas = filas.filter((f) => f.sede === filtros.sede);
+    filas = filas.filter((f) => f.sede_id === filtros.sede);
   }
   if (filtros.estado) {
     filas = filas.filter((f) => f.estado === filtros.estado);
   }
 
   const opciones: OpcionesFiltros = {
-    aseguradores: [...new Set(filas.map((f) => f.asegurador))].sort(),
-    regímenes: [...new Set(filas.map((f) => f.regimen))].sort(),
-    regionales: [...new Set(filas.map((f) => f.regional))].sort(),
-    zonales: [...new Set(filas.map((f) => f.zonal))].sort(),
-    sedes: [...new Set(filas.map((f) => f.sede))].sort(),
+    aseguradores: [],
+    regímenes: [],
+    regionales: [...new Set(filas.map((f) => f.regional).filter(Boolean))].map(String).sort(),
+    zonales: [],
+    sedes: [...new Set(filas.map((f) => f.sede_nombre))].sort(),
     estados: OPCIONES_VACIAS.estados,
   };
 
@@ -93,7 +89,7 @@ export async function InfraestructuraPersonalContenido({
     <div className="flex flex-col gap-4">
       <InfraestructuraPersonalFiltros
         opciones={opciones}
-        filtros={filtros}
+        filtros={filtros as Record<string, string | string[] | undefined>}
         opcionesError={false}
       />
       <div className="flex items-center justify-between gap-4">
@@ -105,7 +101,7 @@ export async function InfraestructuraPersonalContenido({
       </div>
       <InfraestructuraPersonalTabla
         filas={filas}
-        puedeEditar={puedeEditarPlaneacion(alcance.usuario.rol)}
+        puedeEditar={puedeEditar}
       />
     </div>
   );

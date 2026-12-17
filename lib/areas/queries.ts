@@ -18,7 +18,7 @@ export type GrupoArea = {
 export type AreaEnSede = {
   id: string
   area_id: string
-  cantidad: number
+  cantidad_construida: number
   nombre: string
   categoria: string
   medida: number
@@ -34,7 +34,7 @@ export type SedeOrganizacion = {
 
 type AreaAnidada = {
   area_id: string
-  cantidad: number
+  cantidad_construida: number
   areas_catalogo:
     | {
         nombre: string
@@ -88,7 +88,7 @@ export async function listSedesOrganizacion(): Promise<SedeOrganizacion[]> {
   const { data, error } = await createAdminClient()
     .from("sedes")
     .select(
-      "id, nombre, estado, sedes_areas(area_id, cantidad, areas_catalogo(nombre, categoria, medida, mide_capacidad_ocupacion))"
+      "id, nombre, estado, sedes_areas(area_id, cantidad_construida, areas_catalogo(nombre, categoria, medida, mide_capacidad_ocupacion))"
     )
     .order("nombre", { ascending: true })
 
@@ -103,7 +103,7 @@ export async function listSedesOrganizacion(): Promise<SedeOrganizacion[]> {
       .map((area) => ({
         id: `${sede.id}-${area.area_id}`,
         area_id: area.area_id,
-        cantidad: area.cantidad,
+        cantidad_construida: area.cantidad_construida,
         nombre: area.areas_catalogo?.nombre ?? "Área",
         categoria: area.areas_catalogo?.categoria ?? "Sin grupo",
         medida: area.areas_catalogo?.medida ?? 0,

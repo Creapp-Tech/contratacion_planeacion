@@ -26,8 +26,9 @@ export type SedeInfraCruda = {
   }[] | null
   sedes_areas: {
     area_id: string
-    cantidad: number
-    cantidad_habilitada: number
+    cantidad_construida: number
+    cantidad_en_uso: number
+    cantidad_disponible: number
     areas_catalogo: {
       nombre: string
       categoria: string
@@ -62,7 +63,7 @@ export async function listSedesInfraestructura(): Promise<SedeInfraCruda[]> {
     .select(
       `id, nombre, regional,
        poblacion_aseguradora(poblacion_activa, poblacion_pagada),
-       sedes_areas(area_id, cantidad, cantidad_habilitada, areas_catalogo(nombre, categoria, mide_capacidad_ocupacion))`
+       sedes_areas(area_id, cantidad_construida, cantidad_en_uso, cantidad_disponible, areas_catalogo(nombre, categoria, mide_capacidad_ocupacion))`
     )
     .order("nombre", { ascending: true })
 

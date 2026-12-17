@@ -70,20 +70,20 @@ const longitudOpcional = z.preprocess(
 const areaSedeSchema = z
   .object({
     area_id: z.string().uuid("Área inválida"),
-    cantidad: z.coerce.number().int().min(1, "Mínimo 1"),
-    cantidad_habilitada: z.coerce
+    cantidad_construida: z.coerce.number().int().min(0, "Mínimo 0"),
+    cantidad_en_uso: z.coerce
       .number()
       .int()
       .min(0, "No puede ser negativo")
       .optional(),
   })
   .superRefine((area, ctx) => {
-    const habilitada = area.cantidad_habilitada ?? area.cantidad
-    if (habilitada > area.cantidad) {
+    const enUso = area.cantidad_en_uso ?? 0
+    if (enUso > area.cantidad_construida) {
       ctx.addIssue({
         code: "custom",
-        message: "No puede haber más unidades habilitadas que existentes",
-        path: ["cantidad_habilitada"],
+        message: "No puede haber más espacios en uso que espacios construidos",
+        path: ["cantidad_en_uso"],
       })
     }
   })
@@ -103,6 +103,9 @@ export const sedeSchema = z.object({
   barrio: textoOpcional,
   direccion: textoOpcional,
   pais: textoOpcional,
+  pais_id: textoOpcional,
+  departamento_id: textoOpcional,
+  municipio_id: textoOpcional,
   latitud: latitudOpcional,
   longitud: longitudOpcional,
   gerente: textoOpcional,

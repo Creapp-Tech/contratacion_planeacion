@@ -9,6 +9,9 @@ export type SedeRow = {
   barrio: string | null
   direccion: string | null
   pais: string | null
+  pais_id: string | null
+  departamento_id: string | null
+  municipio_id: string | null
   latitud: number | null
   longitud: number | null
   gerente: string | null
@@ -39,8 +42,9 @@ export type SedeListaFila = SedeRow & {
 export type SedeArea = {
   id: string
   area_id: string
-  cantidad: number
-  cantidad_habilitada: number
+  cantidad_construida: number
+  cantidad_en_uso: number
+  cantidad_disponible: number
   areas_catalogo: {
     nombre: string
     categoria: string
@@ -63,6 +67,7 @@ export type SedeFiltros = {
   q?: string
   /** Restricción de acceso por regional (no es filtro de UI). */
   regional?: string
+  pais?: string
   departamento?: string
   municipio?: string
   asegurador?: string
@@ -70,6 +75,7 @@ export type SedeFiltros = {
 }
 
 export type OpcionesFiltros = {
+  paises: string[]
   regionales: string[]
   departamentos: string[]
   municipios: string[]
@@ -78,6 +84,7 @@ export type OpcionesFiltros = {
 }
 
 export const OPCIONES_FILTROS_VACIAS: OpcionesFiltros = {
+  paises: [],
   regionales: [],
   departamentos: [],
   municipios: [],
@@ -121,8 +128,9 @@ export type ResumenSedes = {
 }
 
 type AreaAnidada = {
-  cantidad: number | null
-  cantidad_habilitada: number | null
+  cantidad_construida: number | null
+  cantidad_en_uso: number | null
+  cantidad_disponible: number | null
   areas_catalogo:
     | { categoria: string | null; mide_capacidad_ocupacion: boolean | null }
     | null
@@ -131,8 +139,9 @@ type AreaAnidada = {
 type SedeConAreas = SedeRow & { sedes_areas: AreaAnidada[] | null }
 
 const CAMPOS_AREA = {
-  cantidad: (area: AreaAnidada) => area.cantidad ?? 0,
-  cantidad_habilitada: (area: AreaAnidada) => area.cantidad_habilitada ?? 0,
+  cantidad_construida: (area: AreaAnidada) => area.cantidad_construida ?? 0,
+  cantidad_en_uso: (area: AreaAnidada) => area.cantidad_en_uso ?? 0,
+  cantidad_disponible: (area: AreaAnidada) => area.cantidad_disponible ?? 0,
 } as const
 
 function sumarPorCategoria(
@@ -152,10 +161,10 @@ function mapearFila(sede: SedeConAreas): SedeListaFila {
   const { sedes_areas, ...resto } = sede
   return {
     ...resto,
-    consultorios: sumarPorCategoria(sedes_areas, "Consultorios", "cantidad_habilitada"),
-    odontologia: sumarPorCategoria(sedes_areas, "Odontología", "cantidad_habilitada"),
-    consultoriosFisicos: sumarPorCategoria(sedes_areas, "Consultorios", "cantidad"),
-    odontologiaFisica: sumarPorCategoria(sedes_areas, "Odontología", "cantidad"),
+    consultorios: sumarPorCategoria(sedes_areas, "Consultorios", "cantidad_en_uso"),
+    odontologia: sumarPorCategoria(sedes_areas, "Odontología", "cantidad_en_uso"),
+    consultoriosFisicos: sumarPorCategoria(sedes_areas, "Consultorios", "cantidad_construida"),
+    odontologiaFisica: sumarPorCategoria(sedes_areas, "Odontología", "cantidad_construida"),
   }
 }
 
@@ -167,14 +176,17 @@ export async function listSedes(
 
     let srf = admin
       .from("sedes_relacion_filtros")
-      .select("sede_id, departamento, municipio, regional_id")
+      .select("sede_id, departamento, municipio, pais_id, departamento_id, municipio_id, regional_id")
       .eq("activo", true)
 
+    if (filtros.pais) {
+      srf = srf.eq("pais_id", filtros.pais)
+    }
     if (filtros.departamento) {
-      srf = srf.eq("departamento", filtros.departamento)
+      srf = srf.eq("departamento_id", filtros.departamento)
     }
     if (filtros.municipio) {
-      srf = srf.eq("municipio", filtros.municipio)
+      srf = srf.eq("municipio_id", filtros.municipio)
     }
 
     // Restricción de acceso por regional → resolver nombre a id del catálogo.
@@ -208,7 +220,7 @@ export async function listSedes(
 
     let query = admin
       .from("sedes")
-      .select("*, sedes_areas(cantidad, cantidad_habilitada, areas_catalogo(categoria, mide_capacidad_ocupacion))")
+      .select("*, sedes_areas(cantidad_construida, cantidad_en_uso, cantidad_disponible, areas_catalogo(categoria, mide_capacidad_ocupacion))")
       .in("id", ids)
       .or("estado.neq.inactiva,estado.is.null")
 
@@ -274,6 +286,7 @@ export async function listOpcionesFiltros(
 ): Promise<OpcionesFiltros> {
   const { data, error } = await createAdminClient().rpc("obtener_opciones_filtros", {
     p_regional: filtros.regional ?? null,
+    p_pais: filtros.pais ?? null,
     p_departamento: filtros.departamento ?? null,
     p_municipio: filtros.municipio ?? null,
     p_asegurador: filtros.asegurador ?? null,
@@ -287,6 +300,7 @@ export async function listOpcionesFiltros(
 
   const opciones = (data ?? {}) as Partial<OpcionesFiltros>
   return {
+    paises: opciones.paises ?? [],
     regionales: opciones.regionales ?? [],
     departamentos: opciones.departamentos ?? [],
     municipios: opciones.municipios ?? [],
@@ -327,7 +341,7 @@ export async function getSede(id: string): Promise<SedeDetalle | null> {
   const { data, error } = await createAdminClient()
     .from("sedes")
     .select(
-      "*, sedes_areas(id, area_id, cantidad, cantidad_habilitada, areas_catalogo(nombre, categoria, mide_capacidad_ocupacion)), sedes_aseguradores(id, asegurador_eps_id, aseguradores_eps(nombre_eps))"
+      "*, sedes_areas(id, area_id, cantidad_construida, cantidad_en_uso, cantidad_disponible, areas_catalogo(nombre, categoria, mide_capacidad_ocupacion)), sedes_aseguradores(id, asegurador_eps_id, aseguradores_eps(nombre_eps))"
     )
     .eq("id", id)
     .maybeSingle()

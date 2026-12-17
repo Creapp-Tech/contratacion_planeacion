@@ -1,7 +1,13 @@
 import { notFound } from "next/navigation"
 import { cn } from "cn"
 
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { Badge } from "@/components/ui/badge"
+import { InfoIcon } from "lucide-react"
 import {
   puedeGestionarRegional,
   requireAccesoPlaneacion,
@@ -142,15 +148,15 @@ export async function SedeDetalleContenido({
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
             {agruparAreas(sede.areas).map(([categoria, areas]) => {
-              const existentes = areas.reduce(
-                (total, area) => total + area.cantidad,
+              const construidos = areas.reduce(
+                (total, area) => total + area.cantidad_construida,
                 0
               )
-              const habilitadas = areas.reduce(
-                (total, area) => total + area.cantidad_habilitada,
+              const enUso = areas.reduce(
+                (total, area) => total + area.cantidad_en_uso,
                 0
               )
-              const disponibles = existentes - habilitadas
+              const disponibles = construidos - enUso
               return (
                 <div key={categoria} className="flex flex-col gap-1.5">
                   <h3 className="text-sm font-medium text-muted-foreground">
@@ -164,13 +170,13 @@ export async function SedeDetalleContenido({
                       )}
                     >
                       <span>Área</span>
-                      <span className="text-center">Existentes</span>
-                      <span className="text-center">Habilitadas</span>
-                      <span className="text-center">Disponibles</span>
+                      <span className="text-center">Construidos</span>
+                      <span className="text-center">En uso</span>
+                      <span className="text-center">Disponibles para dotación</span>
                     </div>
                     {areas.map((area) => {
                       const disp =
-                        area.cantidad - area.cantidad_habilitada
+                        area.cantidad_construida - area.cantidad_en_uso
                       return (
                         <div
                           key={area.id}
@@ -178,10 +184,10 @@ export async function SedeDetalleContenido({
                         >
                           <span>{area.areas_catalogo?.nombre ?? "Área"}</span>
                           <span className="text-center tabular-nums">
-                            {numero(area.cantidad)}
+                            {numero(area.cantidad_construida)}
                           </span>
                           <span className="text-center tabular-nums">
-                            {numero(area.cantidad_habilitada)}
+                            {numero(area.cantidad_en_uso)}
                           </span>
                           <span
                             className={cn(
@@ -202,10 +208,10 @@ export async function SedeDetalleContenido({
                     >
                       <span>Total</span>
                       <span className="text-center tabular-nums">
-                        {numero(existentes)}
+                        {numero(construidos)}
                       </span>
                       <span className="text-center tabular-nums">
-                        {numero(habilitadas)}
+                        {numero(enUso)}
                       </span>
                       <span className="text-center tabular-nums">
                         {numero(disponibles)}
@@ -240,6 +246,68 @@ export async function SedeDetalleContenido({
           <p className="text-sm whitespace-pre-line">{sede.observaciones}</p>
         </Seccion>
       ) : null}
+
+      <Seccion
+        titulo="¿Cómo interpretar la capacidad física de la sede?"
+        className="xl:col-span-2"
+      >
+        <Collapsible defaultOpen>
+          <CollapsibleTrigger className="w-full py-2">
+            <div className="flex items-center gap-2">
+              <InfoIcon className="size-4" />
+              <span>¿Cómo interpretar la capacidad física de la sede?</span>
+            </div>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="space-y-3">
+            <div className="space-y-2">
+              <p className="text-sm">
+                <strong>Espacios construidos:</strong> Corresponde al total de
+                espacios físicos que existen en la infraestructura de la sede y
+                que están destinados a un área o servicio. Incluye tanto los
+                espacios que ya están dotados como aquellos que todavía están
+                pendientes de equipamiento.
+              </p>
+              <p className="text-sm">
+                <strong>Espacios en uso:</strong> Corresponde a los espacios
+                construidos que actualmente cuentan con la dotación y el
+                equipamiento necesario y que están siendo utilizados para la
+                prestación de servicios.
+              </p>
+              <p className="text-sm">
+                <strong>Espacios disponibles para dotación:</strong>
+                Corresponde a los espacios construidos que todavía no cuentan
+                con el equipamiento necesario para entrar en funcionamiento.
+                Representan una capacidad física disponible para futuras
+                inversiones y ampliaciones.
+              </p>
+            </div>
+
+            <div className="rounded-lg border bg-muted/50 p-3 space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                Ejemplo — Odontología:
+              </p>
+              <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
+                <li>6 espacios construidos.</li>
+                <li>
+                  5 unidades odontológicas instaladas y en uso.
+                </li>
+                <li>
+                  1 espacio disponible para instalar una futura unidad
+                  odontológica.
+                </li>
+              </ul>
+            </div>
+
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-sm font-medium text-amber-800">
+                Estos indicadores describen la capacidad física y el nivel de
+                utilización de la infraestructura. No representan ni sustituyen
+                la habilitación normativa de servicios de salud.
+              </p>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </Seccion>
     </div>
   )
 }

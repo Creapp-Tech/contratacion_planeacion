@@ -63,7 +63,7 @@ export function AreasOrganizacion({ sedes }: { sedes: SedeOrganizacion[] }) {
               ) : (
                 grupos.map(([grupo, items]) => {
                   const total = items.reduce(
-                    (sum, area) => sum + area.medida * area.cantidad,
+                    (sum, area) => sum + area.medida * area.cantidad_construida,
                     0
                   )
                   return (
@@ -83,7 +83,7 @@ export function AreasOrganizacion({ sedes }: { sedes: SedeOrganizacion[] }) {
                             <span>{area.nombre}</span>
                             <span className="text-muted-foreground">
                               {area.medida}
-                              {area.cantidad > 1 ? ` × ${area.cantidad}` : null}
+                              {area.cantidad_construida > 1 ? ` × ${area.cantidad_construida}` : null}
                             </span>
                           </li>
                         ))}

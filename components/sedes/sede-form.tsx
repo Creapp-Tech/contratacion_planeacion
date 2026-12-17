@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useMemo, useState, type ReactNode } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2Icon } from "lucide-react"
+import { Loader2Icon, InfoIcon } from "lucide-react"
 import { z } from "zod"
 
 import {
@@ -49,6 +49,12 @@ import type {
   OpcionesCatalogo,
   SedeDetalle,
 } from "@/lib/sedes/queries"
+import { UbicacionDependiente } from "@/components/shared/ubicacion-dependiente"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 
 const SIN_VALOR = "__sin_valor__"
 
@@ -81,8 +87,8 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>
 
 type AreaSeleccion = {
-  cantidad: number
-  cantidad_habilitada: number
+  cantidad_construida: number
+  cantidad_en_uso: number
 }
 
 function toSelectItems(options: string[]) {
@@ -100,8 +106,8 @@ function seleccionInicialAreas(
     sede.areas.map((area) => [
       area.area_id,
       {
-        cantidad: area.cantidad,
-        cantidad_habilitada: area.cantidad_habilitada ?? area.cantidad,
+        cantidad_construida: area.cantidad_construida,
+        cantidad_en_uso: area.cantidad_en_uso ?? area.cantidad_construida,
       },
     ])
   )
@@ -210,6 +216,16 @@ export function SedeForm({
   const estado = useWatch({ control, name: "estado" })
   const tipoIps = useWatch({ control, name: "tipo_ips" })
 
+  const [ubicacion, setUbicacion] = useState<{
+    paisId: string | undefined
+    departamentoId: string | undefined
+    municipioId: string | undefined
+  }>({
+    paisId: sede?.pais_id ?? undefined,
+    departamentoId: sede?.departamento_id ?? undefined,
+    municipioId: sede?.municipio_id ?? undefined,
+  })
+
   const descripcionTipoIps = useMemo(
     () =>
       opciones.tipo_ips.find((tipo) => tipo.nombre === tipoIps)?.descripcion ??
@@ -233,37 +249,37 @@ export function SedeForm({
       if (area.id in siguiente) {
         delete siguiente[area.id]
       } else {
-        siguiente[area.id] = { cantidad: 1, cantidad_habilitada: 1 }
+        siguiente[area.id] = { cantidad_construida: 1, cantidad_en_uso: 1 }
       }
       return siguiente
     })
   }
 
-  function setCantidad(areaId: string, valor: number) {
+  function setCantidadConstruida(areaId: string, valor: number) {
     setAreasSeleccionadas((prev) => {
       const actual = prev[areaId]
       if (!actual) return prev
-      const cantidad = Math.max(1, valor || 1)
+      const construida = Math.max(0, valor || 0)
       return {
         ...prev,
         [areaId]: {
-          cantidad,
-          cantidad_habilitada: Math.min(actual.cantidad_habilitada, cantidad),
+          cantidad_construida: construida,
+          cantidad_en_uso: Math.min(actual.cantidad_en_uso, construida),
         },
       }
     })
   }
 
-  function setCantidadHabilitada(areaId: string, valor: number) {
+  function setCantidadEnUso(areaId: string, valor: number) {
     setAreasSeleccionadas((prev) => {
       const actual = prev[areaId]
       if (!actual) return prev
-      const habilitada = Number.isNaN(valor) ? 0 : valor
+      const enUso = Number.isNaN(valor) ? 0 : Math.max(0, valor)
       return {
         ...prev,
         [areaId]: {
           ...actual,
-          cantidad_habilitada: Math.min(Math.max(0, habilitada), actual.cantidad),
+          cantidad_en_uso: Math.min(enUso, actual.cantidad_construida),
         },
       }
     })
@@ -287,13 +303,16 @@ export function SedeForm({
     const payload = {
       ...values,
       areas: Object.entries(areasSeleccionadas).map(
-        ([area_id, { cantidad, cantidad_habilitada }]) => ({
+        ([area_id, { cantidad_construida, cantidad_en_uso }]) => ({
           area_id,
-          cantidad,
-          cantidad_habilitada,
+          cantidad_construida,
+          cantidad_en_uso,
         })
       ),
       aseguradores: [...aseguradoresSeleccionados],
+      pais_id: ubicacion.paisId,
+      departamento_id: ubicacion.departamentoId,
+      municipio_id: ubicacion.municipioId,
     }
 
     const result =
@@ -427,26 +446,19 @@ export function SedeForm({
         >
           <FieldGroup className="gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="pais">País</FieldLabel>
-                <Input id="pais" autoComplete="off" {...register("pais")} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="departamento">Departamento</FieldLabel>
-                <Input
-                  id="departamento"
-                  autoComplete="off"
-                  {...register("departamento")}
+              <div className="flex flex-col gap-1">
+                <FieldLabel>Ubicación</FieldLabel>
+                <UbicacionDependiente
+                  valor={ubicacion}
+                  onChange={(v) => {
+                    setUbicacion({
+                      paisId: v.paisId,
+                      departamentoId: v.departamentoId,
+                      municipioId: v.municipioId,
+                    })
+                  }}
                 />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="municipio">Municipio</FieldLabel>
-                <Input
-                  id="municipio"
-                  autoComplete="off"
-                  {...register("municipio")}
-                />
-              </Field>
+              </div>
               <Field>
                 <FieldLabel htmlFor="barrio">Barrio</FieldLabel>
                 <Input id="barrio" autoComplete="off" {...register("barrio")} />
@@ -600,7 +612,7 @@ export function SedeForm({
 
         <SeccionCard
           titulo="Infraestructura y áreas"
-          descripcion="Capacidad y unidades existentes y habilitadas por área."
+          descripcion="Capacidad física de cada área de la sede."
           className="xl:col-span-2"
         >
           <FieldGroup className="gap-4">
@@ -654,17 +666,20 @@ export function SedeForm({
                   {categoria}
                 </h3>
                 <div className="divide-y rounded-lg border">
-                  <div className="grid grid-cols-[1fr_4.5rem_4.5rem] items-center gap-2 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                  <div className="grid grid-cols-[1fr_4.5rem_4.5rem_4.5rem] items-center gap-2 px-3 py-1.5 text-xs font-medium text-muted-foreground">
                     <span>Área</span>
-                    <span className="text-center">Existentes</span>
-                    <span className="text-center">Habilitadas</span>
+                    <span className="text-center">Espacios construidos</span>
+                    <span className="text-center">Espacios en uso</span>
+                    <span className="text-center">Disponibles para dotación</span>
                   </div>
                   {areas.map((area) => {
                     const seleccion = areasSeleccionadas[area.id]
+                    const disponible =
+                      seleccion.cantidad_construida - seleccion.cantidad_en_uso
                     return (
                       <div
                         key={area.id}
-                        className="grid grid-cols-[1fr_4.5rem_4.5rem] items-center gap-2 px-3 py-1.5"
+                        className="grid grid-cols-[1fr_4.5rem_4.5rem_4.5rem] items-center gap-2 px-3 py-1.5"
                       >
                         <label className="flex items-center gap-2 text-sm">
                           <input
@@ -677,13 +692,16 @@ export function SedeForm({
                         {seleccion ? (
                           <Input
                             type="number"
-                            min={1}
+                            min={0}
                             className="h-8 px-2 text-center"
-                            value={seleccion.cantidad}
+                            value={seleccion.cantidad_construida}
                             onChange={(event) =>
-                              setCantidad(area.id, Number(event.target.value))
+                              setCantidadConstruida(
+                                area.id,
+                                Number(event.target.value)
+                              )
                             }
-                            aria-label={`Unidades existentes de ${area.nombre}`}
+                            aria-label={`Espacios construidos de ${area.nombre}`}
                           />
                         ) : (
                           <span className="text-center text-sm text-muted-foreground">
@@ -694,16 +712,29 @@ export function SedeForm({
                           <Input
                             type="number"
                             min={0}
-                            max={seleccion.cantidad}
+                            max={seleccion.cantidad_construida}
                             className="h-8 px-2 text-center"
-                            value={seleccion.cantidad_habilitada}
+                            value={seleccion.cantidad_en_uso}
                             onChange={(event) =>
-                              setCantidadHabilitada(
+                              setCantidadEnUso(
                                 area.id,
                                 Number(event.target.value)
                               )
                             }
-                            aria-label={`Unidades habilitadas de ${area.nombre}`}
+                            aria-label={`Espacios en uso de ${area.nombre}`}
+                          />
+                        ) : (
+                          <span className="text-center text-sm text-muted-foreground">
+                            —
+                          </span>
+                        )}
+                        {seleccion ? (
+                          <Input
+                            type="number"
+                            readOnly
+                            className="h-8 px-2 text-center bg-muted/50"
+                            value={disponible}
+                            aria-label={`Espacios disponibles para dotación de ${area.nombre}`}
                           />
                         ) : (
                           <span className="text-center text-sm text-muted-foreground">
@@ -747,6 +778,69 @@ export function SedeForm({
           <Field>
             <Textarea id="observaciones" rows={4} {...register("observaciones")} />
           </Field>
+        </SeccionCard>
+
+        <SeccionCard
+          titulo="¿Cómo interpretar la capacidad física de la sede?"
+          descripcion="Referencia rápida para interpretar los indicadores de capacidad física por área."
+          className="xl:col-span-2"
+        >
+          <Collapsible defaultOpen>
+            <CollapsibleTrigger className="w-full py-2">
+              <div className="flex items-center gap-2">
+                <InfoIcon className="size-4" />
+                <span>¿Cómo interpretar la capacidad física de la sede?</span>
+              </div>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="space-y-3">
+              <div className="space-y-2">
+                <p className="text-sm">
+                  <strong>Espacios construidos:</strong> Corresponde al total de
+                  espacios físicos que existen en la infraestructura de la sede y
+                  que están destinados a un área o servicio. Incluye tanto los
+                  espacios que ya están dotados como aquellos que todavía están
+                  pendientes de equipamiento.
+                </p>
+                <p className="text-sm">
+                  <strong>Espacios en uso:</strong> Corresponde a los espacios
+                  construidos que actualmente cuentan con la dotación y el
+                  equipamiento necesario y que están siendo utilizados para la
+                  prestación de servicios.
+                </p>
+                <p className="text-sm">
+                  <strong>Espacios disponibles para dotación:</strong>
+                  Corresponde a los espacios construidos que todavía no cuentan
+                  con el equipamiento necesario para entrar en funcionamiento.
+                  Representan una capacidad física disponible para futuras
+                  inversiones y ampliaciones.
+                </p>
+              </div>
+
+              <div className="rounded-lg border bg-muted/50 p-3 space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Ejemplo — Odontología:
+                </p>
+                <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
+                  <li>6 espacios construidos.</li>
+                  <li>
+                    5 unidades odontológicas instaladas y en uso.
+                  </li>
+                  <li>
+                    1 espacio disponible para instalar una futura unidad
+                    odontológica.
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="text-sm font-medium text-amber-800">
+                  Estos indicadores describen la capacidad física y el nivel de
+                  utilización de la infraestructura. No representan ni
+                  sustituyen la habilitación normativa de servicios de salud.
+                </p>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </SeccionCard>
       </div>
 

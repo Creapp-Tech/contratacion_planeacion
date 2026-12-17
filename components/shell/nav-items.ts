@@ -243,6 +243,18 @@ export const NAV_GROUPS: NavGroup[] = [
         roles: ["superadmin"],
       },
       {
+        title: "Departamentos",
+        href: "/configuracion/departamentos",
+        icon: Layers,
+        roles: ["superadmin"],
+      },
+      {
+        title: "Municipios",
+        href: "/configuracion/municipios",
+        icon: Map,
+        roles: ["superadmin"],
+      },
+      {
         title: "IPC Nacional",
         href: "/configuracion/ipc-nacional",
         icon: Globe,

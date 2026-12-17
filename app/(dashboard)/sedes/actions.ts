@@ -41,6 +41,9 @@ function construirPayload(parsed: SedeOutput) {
     barrio: parsed.barrio,
     direccion: parsed.direccion,
     pais: parsed.pais ?? "Colombia",
+    pais_id: parsed.pais_id,
+    departamento_id: parsed.departamento_id,
+    municipio_id: parsed.municipio_id,
     latitud: parsed.latitud,
     longitud: parsed.longitud,
     gerente: parsed.gerente,
@@ -71,8 +74,8 @@ async function sincronizarRelaciones(
       areas.map((area) => ({
         sede_id: sedeId,
         area_id: area.area_id,
-        cantidad: area.cantidad,
-        cantidad_habilitada: area.cantidad_habilitada ?? area.cantidad,
+        cantidad_construida: area.cantidad_construida,
+        cantidad_en_uso: area.cantidad_en_uso ?? area.cantidad_construida,
       }))
     )
     if (error) throw error
@@ -161,6 +164,9 @@ export async function crearSede(
   await admin.from("sedes_relacion_filtros").insert({
     regional_id: regionalId,
     zonal_id: zonalId,
+    pais_id: datos.pais_id ?? null,
+    departamento_id: datos.departamento_id ?? null,
+    municipio_id: datos.municipio_id ?? null,
     departamento: datos.departamento ?? "",
     municipio: datos.municipio ?? "",
     sede_id: data.id,
