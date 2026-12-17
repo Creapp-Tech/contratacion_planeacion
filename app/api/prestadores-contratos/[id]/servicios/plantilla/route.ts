@@ -183,10 +183,10 @@ async function generarPlantilla(id: string) {
 
   // ============ 4) Listas de catálogo ============
   const listasReales = {
-    ModalidadesContratacion: [["valor"], ...((porDominio.modalidad_contratacion ?? []) as string[])],
-    ManualesTarifario: [["valor"], ...((porDominio.manual_tarifario ?? []) as string[])],
-    TiposImagen: [["valor"], ...((porDominio.tipo_imagen ?? []) as string[])],
-    ModalidadesPrestacion: [["valor"], ...((porDominio.modalidad_prestacion ?? []) as string[])],
+    ModalidadesContratacion: [["valor"], ...((porDominio.modalidad_contratacion ?? []).map((v) => [v]))],
+    ManualesTarifario: [["valor"], ...((porDominio.manual_tarifario ?? []).map((v) => [v]))],
+    TiposImagen: [["valor"], ...((porDominio.tipo_imagen ?? []).map((v) => [v]))],
+    ModalidadesPrestacion: [["valor"], ...((porDominio.modalidad_prestacion ?? []).map((v) => [v]))],
   }
   for (const [nombre, datos] of Object.entries(listasReales)) {
     const ws = XLSX.utils.aoa_to_sheet(datos as unknown as string[][])
